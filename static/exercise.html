@@ -41,7 +41,7 @@ startBtn.onclick = async () => {
   chunks = [];
   recorder.ondataavailable = e => chunks.push(e.data);
   recorder.onstop = async () => {
-    const blob = new Blob(chunks, {type:'audio/wav'}); // браузер часто даёт webm; для wav нужен конвертер
+    const blob = new Blob(chunks, {type: chunks[0]?.type ||'audio/webm'}); // браузер часто даёт webm; для wav нужен конвертер
     const b64 = await blobToBase64(blob);
     ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:20}));
   };
