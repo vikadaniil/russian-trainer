@@ -5,3 +5,4 @@ qrcode[pil]==7.4.2
 websockets==12.0
 faster-whisper
 imageio-ffmpeg
+av==18.1.0
