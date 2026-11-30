@@ -158,20 +158,29 @@ async function setEx(num) {
     titleEl.textContent = `Упражнение ${num}`;
     
     // Время: 20 сек для 1 и 3, 40 сек для 2 и 4
-    secondsLeft = (num === 2 || num === 4) ? 40 : 20;
-
-
-timerEl.textContent = secondsLeft;
-    reportEl.style.display = 'none'; // Прячем старый отчет
+    secondsLeft = (num === 2 || num === 4) ? 40 : 20; 
+    timerEl.textContent = secondsLeft;
+    reportEl.style.display = 'none'; 
     
+    // Тексты заданий (вшиты прямо в код)
+    const texts = {
+        1: "Ты вчера был в университете? Что там было?",
+        2: "Ты пришёл в кафе, но забыл кошелёк. Расскажи, что ты будешь делать.",
+        3: "Расскажи, что ты делал в выходные.",
+        4: "Опишите, что происходит на картинке. Кто эти люди? Какая погода?"
+    };
+
     if (num === 4) {
-        stimulusEl.textContent = "Опишите, что происходит на картинке. Кто эти люди? Какая погода?";
+        stimulusEl.textContent = texts[4];
         const randomImg = EXERCISE_IMAGES[Math.floor(Math.random() * EXERCISE_IMAGES.length)];
         imgEl.src = randomImg;
         imgEl.style.display = "block";
     } else {
-    imgEl.style.display = "none";
-    imgEl.src = "";
+        imgEl.style.display = "none";
+        imgEl.src = "";
+        stimulusEl.textContent = texts[num]; // Просто берем текст из списка выше
+    }
+}
     
     // Запасные тексты, если сервер не отвечает
     const fallbackTexts = {
