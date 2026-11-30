@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Тренажёр спонтанной речи — Вход</title>
+<style>
+  body{font-family:system-ui;background:#111;color:#eee;display:flex;flex-direction:column;
+       align-items:center;justify-content:center;height:100vh;margin:0}
+  .card{background:#1e1e2e;padding:40px;border-radius:20px;text-align:center}
+  #qr{width:240px;height:240px;background:#fff;border-radius:12px}
+  .status{margin-top:16px;color:#888}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎙️ Тренажёр спонтанной речи</h1>
+  <p>Отсканируйте QR-код телефоном, чтобы войти</p>
+  <div id="qr"></div>
+  <p class="status" id="status">Ожидание подтверждения…</p>
+</div>
+<script>
+const statusEl = document.getElementById('status');
+const qrEl = document.getElementById('qr');
+
+async function init() {
+  const r = await fetch('/api/session', {method:'POST'});
+  const {session_id} = await r.json();
+
+  // картинка QR
+  qrEl.innerHTML = `<img src="/api/qr/${session_id}" width="240">`;
+
+  // WebSocket — ждём подтверждения
+  const ws = new WebSocket(`ws://${location.host}/ws/${session_id}`);
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.event === 'confirmed') {
+      statusEl.textContent = '✅ Вход подтверждён!';
+      setTimeout(() => location.href = `/exercise?sid=${session_id}`, 800);
+    }
+  };
+}
+init();
+</script>
+</body>
+</html>

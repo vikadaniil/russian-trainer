@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Упражнение</title>
+<style>
+  body{font-family:system-ui;background:#111;color:#eee;display:flex;flex-direction:column;
+       align-items:center;justify-content:center;min-height:100vh;margin:0}
+  .card{background:#1e1e2e;padding:32px;border-radius:20px;max-width:520px;width:90%}
+  button{background:#7c3aed;color:#fff;border:0;padding:14px 24px;border-radius:12px;
+         font-size:18px;cursor:pointer;margin-top:16px}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .timer{font-size:48px;font-weight:700;text-align:center;margin:16px 0}
+  .report{background:#0f172a;border-radius:12px;padding:16px;margin-top:16px;display:none}
+  #rec{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2 id="title">Упражнение 1. Спонтанный ответ</h2>
+  <p id="stimulus">Ты вчера был в университете? Что там было?</p>
+  <div class="timer" id="timer">20</div>
+  <button id="startBtn">🎤 Начать ответ</button>
+  <audio id="rec" controls style="display:none"></audio>
+  <div class="report" id="report"></div>
+</div>
+
+<script>
+const sid = new URLSearchParams(location.search).get('sid') || 'demo';
+const ws = new WebSocket(`ws://${location.host}/ws/${sid}`);
+let recorder, chunks = [], secondsLeft = 20, timerId;
+
+const startBtn = document.getElementById('startBtn');
+const timerEl = document.getElementById('timer');
+const reportEl = document.getElementById('report');
+const recEl = document.getElementById('rec');
+
+startBtn.onclick = async () => {
+  const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder = new MediaRecorder(stream);
+  chunks = [];
+  recorder.ondataavailable = e => chunks.push(e.data);
+  recorder.onstop = async () => {
+    const blob = new Blob(chunks, {type:'audio/wav'}); // браузер часто даёт webm; для wav нужен конвертер
+    const b64 = await blobToBase64(blob);
+    ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:20}));
+  };
+  recorder.start();
+  startBtn.disabled = true;
+  timerId = setInterval(() => {
+    secondsLeft--;
+    timerEl.textContent = secondsLeft;
+    if (secondsLeft <= 0) { clearInterval(timerId); recorder.stop(); }
+  }, 1000);
+};
+
+ws.onmessage = (e) => {
+  const msg = JSON.parse(e.data);
+  if (msg.type === 'report') {
+    const m = msg.metrics;
+    reportEl.style.display = 'block';
+    reportEl.innerHTML = `
+      <b>Отчёт:</b>
+
+      Паузы: ${m.total_pause || 0} сек<br>
+
+      Темп: ${m.tempo} слов/мин
+
+      Переключений: ${m.switches}
+
+      ${m.error ? '<span style="color:#f87171">'+m.error+'</span>' : ''}
+    `;
+  }
+};
+
+function blobToBase64(blob) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.readAsDataURL(blob);
+  });
+}
+</script>
+</body>
+</html>
