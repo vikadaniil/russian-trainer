@@ -51,6 +51,7 @@ def analyse_audio(audio_b64: str, expected_duration: float = 20.0) -> dict:
 
     # --- Паузы по громкости ---
     max_amp = max(abs(s) for s in samples) or 1
+    print(f"DEBUG: Max amplitude = {max_amp}")
     threshold = max_amp * 0.15
     window = int(rate * 0.1)
     pauses = []
