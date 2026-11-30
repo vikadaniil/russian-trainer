@@ -61,8 +61,16 @@ async def confirm_page(sid: str):
     ws = WS_CLIENTS.get(sid)
     if ws:
         await ws.send_json({"event": "confirmed"})
-    return "<h2>✅ Вход подтверждён. Вернитесь к компьютеру.</h2>"
-
+    # Автоматически перекидываем телефон на страницу упражнений
+    return f"""
+    <html>
+        <head><meta http-equiv="refresh" content="1;url=/exercise?sid={sid}"></head>
+        <body style="background:#111;color:#fff;font-family:sans-serif;text-align:center;padding-top:50px;">
+            <h2>✅ Вход подтверждён!</h2>
+            <p>Перенаправляем на упражнения...</p>
+        </body>
+    </html>
+    """
 @app.get("/api/stimulus/{ex_id}")
 async def get_stimulus(ex_id: int):
     if ex_id in EXERCISE_DATA:
