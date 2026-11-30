@@ -31,7 +31,7 @@ async function init() {
 
   // WebSocket — ждём подтверждения
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const ws = new WebSocket(`ws://${location.host}/ws/${session_id}`);
+  const ws = new WebSocket(`${protocol}//${location.host}/ws/${session_id}`);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.event === 'confirmed') {
