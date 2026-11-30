@@ -17,8 +17,10 @@ def _convert_to_wav(raw_bytes: bytes) -> bytes:
         src = f.name
     dst = src + ".wav"
     
-    # Вызываем ffmpeg.exe из папки проекта
-    subprocess.run(["./ffmpeg.exe", "-y", "-i", src, dst], check=True, 
+    # Используем imageio_ffmpeg вместо локального ./ffmpeg.exe
+    ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
+    
+    subprocess.run([ffmpeg_path, "-y", "-i", src, dst], check=True, 
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                    
     with open(dst, "rb") as f:
