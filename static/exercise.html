@@ -27,6 +27,7 @@
 
 <script>
 const sid = new URLSearchParams(location.search).get('sid') || 'demo';
+const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const ws = new WebSocket(`ws://${location.host}/ws/${sid}`);
 let recorder, chunks = [], secondsLeft = 20, timerId;
 
