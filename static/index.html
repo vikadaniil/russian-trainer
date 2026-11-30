@@ -30,6 +30,7 @@ async function init() {
   qrEl.innerHTML = `<img src="/api/qr/${session_id}" width="240">`;
 
   // WebSocket — ждём подтверждения
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const ws = new WebSocket(`ws://${location.host}/ws/${session_id}`);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
