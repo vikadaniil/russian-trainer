@@ -28,7 +28,7 @@ async def create_session(request: Request):
 
 @app.get("/api/qr/{sid}")
 async def get_qr(sid: str):
-    base = "http://192.168.0.107:8000"
+    base = "https://russian-trainer-production-828acb42.up.railway.app"
     img = qrcode.make(f"{base}/confirm?sid={sid}")
     buf = io.BytesIO(); img.save(buf, format="PNG"); buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
