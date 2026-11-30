@@ -170,16 +170,24 @@ timerEl.textContent = secondsLeft;
         imgEl.src = randomImg;
         imgEl.style.display = "block";
     } else {
-        imgEl.style.display = "none";
-        imgEl.src = "";
-        
-        try {
-            const res = await fetch(`/api/stimulus/${num}`);
-            const data = await res.json();
-            stimulusEl.textContent = data.text;
-        } catch(e) {
-            stimulusEl.textContent = "Ошибка загрузки задания.";
-        }
+    imgEl.style.display = "none";
+    imgEl.src = "";
+    
+    // Запасные тексты, если сервер не отвечает
+    const fallbackTexts = {
+        1: "Ты вчера был в университете? Что там было?",
+        2: "Ты пришёл в кафе, но забыл кошелёк. Расскажи, что ты будешь делать.",
+        3: "Расскажи, что ты делал в выходные."
+    };
+
+    try {
+        const res = await fetch(`/api/stimulus/${num}`);
+        if (!res.ok) throw new Error("Сервер не ответил");
+        const data = await res.json();
+        stimulusEl.textContent = data.text;
+    } catch(e) {
+        // Если ошибка — показываем запасной текст
+        stimulusEl.textContent = fallbackTexts[num] || "Задание загружается...";
     }
 }
 
