@@ -6,6 +6,7 @@ import math
 import subprocess
 import tempfile
 import os
+import imageio_ffmpeg
 
 def _wav_from_b64(b64: str) -> bytes:
     return base64.b64decode(b64.split(",")[-1])
