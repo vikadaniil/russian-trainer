@@ -37,7 +37,7 @@ class SessionOut(BaseModel):
     session_id: str
     qr_url: str
 
-"/api/session", response_model=SessionOut
+@app.post("/api/session", response_model=SessionOut)
 async def create_session(request: Request):
     sid = uuid.uuid4().hex[:12]
     SESSIONS[sid] = {"confirmed": False, "created": time.time()}
