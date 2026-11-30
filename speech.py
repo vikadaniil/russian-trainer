@@ -78,7 +78,7 @@ def analyse_audio(audio_b64: str, expected_duration: float = 20.0) -> dict:
             f.write(raw_wav)
             temp_wav_path = f.name
 
-        model = WhisperModel("small", device="cpu", compute_type="int8")
+        model = WhisperModel("tiny", device="cpu", compute_type="int8")
         segments, _ = model.transcribe(temp_wav_path, language="ru")
         words = sum(len(seg.text.split()) for seg in segments)
         
