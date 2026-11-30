@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Упражнение</title>
 <style>
@@ -9,34 +10,30 @@
     margin: 0;
     padding: 0;
   }
- body {
-  font-family: system-ui, -apple-system, sans-serif;
-  background: linear-gradient(135deg, #1e1e2e 0%, #111 100%);
-  color: #eee;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh; /* Используем 100vh для полной высоты */
-  width: 100vw;
-  margin: 0;
-  padding: 0; /* Убираем отступы, чтобы карточка прилегала к краям */
-}
-
-.card {
-  background: #1e1e2e;
-  padding: 30px;
-  border-radius: 0; /* Убираем скругления, чтобы карточка была во весь экран */
-  width: 100%;
-  height: 100%; /* Растягиваем на всю высоту */
-  max-width: 100%; /* Убираем ограничение по ширине */
-  display: flex;
-  flex-direction: column;
-  justify-content: center; /* Центрируем контент по вертикали */
-  box-shadow: none; /* Убираем тень */
-}
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1e1e2e 0%, #111 100%);
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    width: 100vw;
+  }
+  .card {
+    background: #1e1e2e;
+    padding: 20px;
+    width: 100%;
+    height: 100vh;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto; /* Чтобы можно было скроллить, если картинка большая */
+  }
   .nav {
-    margin-top: 15px;
+    margin-bottom: 20px;
     display: flex;
     gap: 10px;
     justify-content: center;
@@ -48,6 +45,31 @@
     background: #333;
     color: #fff;
     border-radius: 8px;
+    border: none;
+    cursor: pointer;
+  }
+  .nav button:hover {
+    background: #444;
+  }
+  h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  #exerciseImg {
+    width: 100%;
+    max-height: 40vh;
+    object-fit: contain;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    display: none;
+    background: #000;
   }
   button {
     background: #7c3aed;
@@ -57,7 +79,7 @@
     border-radius: 12px;
     font-size: 18px;
     cursor: pointer;
-    margin-top: 16px;
+    margin-top: 10px;
     width: 100%;
     transition: opacity 0.2s;
   }
@@ -69,19 +91,21 @@
     cursor: not-allowed;
   }
   .timer {
-    font-size: 48px;
+    font-size: 56px;
     font-weight: 700;
     text-align: center;
-    margin: 16px 0;
+    margin: 10px 0;
+    color: #fff;
   }
   .report {
     background: #0f172a;
     border-radius: 12px;
-    padding: 16px;
-    margin-top: 16px;
+    padding: 15px;
+    margin-top: 15px;
     display: none;
     font-size: 15px;
     line-height: 1.5;
+    border: 1px solid #334155;
   }
 </style>
 </head>
@@ -91,12 +115,18 @@
     <button onclick="setEx(1)">Упр 1</button>
     <button onclick="setEx(2)">Упр 2</button>
     <button onclick="setEx(3)">Упр 3</button>
+    <button onclick="setEx(4)">Упр 4 (Картинки)</button>
   </div>
   
-  <h2 id="title">Упражнение</h2>
+  <h2 id="title">Упражнение 1</h2>
   <p id="stimulus">Загрузка...</p>
-  <div class="timer" id="timer">30</div>
+  
+  <img id="exerciseImg" src="" alt="Описание картинки">
+  
+  <div class="timer" id="timer">20</div>
+  
   <button id="startBtn">🎤 Начать ответ</button>
+  
   <div class="report" id="report"></div>
 </div>
 
@@ -105,30 +135,55 @@ const sid = new URLSearchParams(location.search).get('sid') || 'demo';
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const ws = new WebSocket(`${protocol}//${location.host}/ws/${sid}`);
 
-let recorder, chunks = [], secondsLeft = 30, timerId;
-let audioContext, analyser, silenceTimer, silenceCheckId;
-const MAX_SILENCE = 5; // Секунд тишины для остановки
-
 const startBtn = document.getElementById('startBtn');
 const timerEl = document.getElementById('timer');
 const reportEl = document.getElementById('report');
 const stimulusEl = document.getElementById('stimulus');
 const titleEl = document.getElementById('title');
+const imgEl = document.getElementById('exerciseImg');
 
+let recorder, chunks = [], secondsLeft = 20, timerId;
+let audioContext, analyser, silenceCheckId;
+const MAX_SILENCE = 5; // Секунд тишины для автоостановки
 let currentEx = 1;
+
+const EXERCISE_IMAGES = [
+  "https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=800&q=80", // Парк
+  "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80", // Пляж
+  "https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=800&q=80"  // Кафе
+];
 
 async function setEx(num) {
     currentEx = num;
     titleEl.textContent = `Упражнение ${num}`;
-    secondsLeft = (num === 2) ? 40 : 20; // Для 2-го упражнения 40 секунд
-    timerEl.textContent = secondsLeft;
     
-    const res = await fetch(`/api/stimulus/${num}`);
-    const data = await res.json();
-    stimulusEl.textContent = data.text;
+    // Время: 20 сек для 1 и 3, 40 сек для 2 и 4
+    secondsLeft = (num === 2 || num === 4) ? 40 : 20;
+
+
+timerEl.textContent = secondsLeft;
+    reportEl.style.display = 'none'; // Прячем старый отчет
+    
+    if (num === 4) {
+        stimulusEl.textContent = "Опишите, что происходит на картинке. Кто эти люди? Какая погода?";
+        const randomImg = EXERCISE_IMAGES[Math.floor(Math.random() * EXERCISE_IMAGES.length)];
+        imgEl.src = randomImg;
+        imgEl.style.display = "block";
+    } else {
+        imgEl.style.display = "none";
+        imgEl.src = "";
+        
+        try {
+            const res = await fetch(`/api/stimulus/${num}`);
+            const data = await res.json();
+            stimulusEl.textContent = data.text;
+        } catch(e) {
+            stimulusEl.textContent = "Ошибка загрузки задания.";
+        }
+    }
 }
 
-// Инициализация при загрузке
+// Инициализация при загрузке страницы
 setEx(1);
 
 startBtn.onclick = async () => {
@@ -165,6 +220,7 @@ startBtn.onclick = async () => {
     recorder = new MediaRecorder(stream);
     chunks = [];
     recorder.ondataavailable = e => chunks.push(e.data);
+    
     recorder.onstop = async () => {
       const blob = new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'});
       const b64 = await blobToBase64(blob);
@@ -174,16 +230,17 @@ startBtn.onclick = async () => {
     recorder.start();
     startBtn.disabled = true;
     
+    // Запуск таймера
     timerId = setInterval(() => {
       secondsLeft--;
       timerEl.textContent = secondsLeft;
-      if (secondsLeft<= 0) { 
+      if (secondsLeft <= 0) { 
         stopRecording(); 
       }
     }, 1000);
 
   } catch (err) {
-    alert("Ошибка микрофона: " + err.name);
+    alert("Ошибка микрофона: " + err.name + "\nПроверьте разрешения в браузере.");
   }
 };
 
@@ -206,13 +263,13 @@ ws.onmessage = (e) => {
     reportEl.style.display = 'block';
     reportEl.innerHTML = `
       <b>Отчёт:</b><br>
-      Паузы: ${m.total_pause || 0} сек
-      Темп: ${m.tempo} слов/мин
-      Переключений: ${m.switches}
+      Паузы: ${m.total_pause || 0} сек<br>
+      Темп: ${m.tempo} слов/мин<br>
+      Переключений: ${m.switches}<br>
       ${m.error ? '<span style="color:#f87171">'+m.error+'</span>' : ''}
     `;
-    // Сброс таймера на следующий раз
-    secondsLeft = (currentEx === 2) ? 40 : 20;
+    // Сброс таймера визуально на исходное время
+    secondsLeft = (currentEx === 2 || currentEx === 4) ? 40 : 20;
     timerEl.textContent = secondsLeft;
   }
 };
