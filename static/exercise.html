@@ -28,31 +28,43 @@
 <script>
 const sid = new URLSearchParams(location.search).get('sid') || 'demo';
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const ws = new WebSocket(`${protocol}//${location.host}/ws/${session_id}`);
+const ws = new WebSocket(`${protocol}//${location.host}/ws/${sid}`);
+
 let recorder, chunks = [], secondsLeft = 20, timerId;
 
 const startBtn = document.getElementById('startBtn');
 const timerEl = document.getElementById('timer');
 const reportEl = document.getElementById('report');
-const recEl = document.getElementById('rec');
 
 startBtn.onclick = async () => {
-  const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-  recorder = new MediaRecorder(stream);
-  chunks = [];
-  recorder.ondataavailable = e => chunks.push(e.data);
-  recorder.onstop = async () => {
-    const blob = new Blob(chunks, {type: chunks[0]?.type ||'audio/webm'}); // браузер часто даёт webm; для wav нужен конвертер
-    const b64 = await blobToBase64(blob);
-    ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:20}));
-  };
-  recorder.start();
-  startBtn.disabled = true;
-  timerId = setInterval(() => {
-    secondsLeft--;
-    timerEl.textContent = secondsLeft;
-    if (secondsLeft <= 0) { clearInterval(timerId); recorder.stop(); }
-  }, 1000);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    recorder = new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    
+    recorder.onstop = async () => {
+      const blob = new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'});
+      const b64 = await blobToBase64(blob);
+      ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:20}));
+    };
+    
+    recorder.start();
+    startBtn.disabled = true;
+    
+    timerId = setInterval(() => {
+      secondsLeft--;
+      timerEl.textContent = secondsLeft;
+      if (secondsLeft <= 0) { 
+        clearInterval(timerId); 
+        recorder.stop(); 
+      }
+    }, 1000);
+
+  } catch (err) {
+    alert("Ошибка микрофона: " + err.name);
+    console.error(err);
+  }
 };
 
 ws.onmessage = (e) => {
@@ -62,13 +74,9 @@ ws.onmessage = (e) => {
     reportEl.style.display = 'block';
     reportEl.innerHTML = `
       <b>Отчёт:</b>
-
-      Паузы: ${m.total_pause || 0} сек<br>
-
+      Паузы: ${m.total_pause || 0} сек
       Темп: ${m.tempo} слов/мин
-
       Переключений: ${m.switches}
-
       ${m.error ? '<span style="color:#f87171">'+m.error+'</span>' : ''}
     `;
   }
