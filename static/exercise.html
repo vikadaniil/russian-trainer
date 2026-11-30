@@ -7,21 +7,27 @@
   body{font-family:system-ui;background:#111;color:#eee;display:flex;flex-direction:column;
        align-items:center;justify-content:center;min-height:100vh;margin:0}
   .card{background:#1e1e2e;padding:32px;border-radius:20px;max-width:520px;width:90%}
+  .nav{margin-top: 15px; display: flex; gap: 10px;}
+  .nav button {padding: 8px 12px; font-size: 14px; background: #333; color: #fff;}
   button{background:#7c3aed;color:#fff;border:0;padding:14px 24px;border-radius:12px;
          font-size:18px;cursor:pointer;margin-top:16px}
   button:disabled{opacity:.4;cursor:not-allowed}
   .timer{font-size:48px;font-weight:700;text-align:center;margin:16px 0}
   .report{background:#0f172a;border-radius:12px;padding:16px;margin-top:16px;display:none}
-  #rec{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
 <div class="card">
-  <h2 id="title">Упражнение 1. Спонтанный ответ</h2>
-  <p id="stimulus">Ты вчера был в университете? Что там было?</p>
-  <div class="timer" id="timer">20</div>
+  <div class="nav">
+    <button onclick="setEx(1)">Упр 1</button>
+    <button onclick="setEx(2)">Упр 2</button>
+    <button onclick="setEx(3)">Упр 3</button>
+  </div>
+  
+  <h2 id="title">Упражнение</h2>
+  <p id="stimulus">Загрузка...</p>
+  <div class="timer" id="timer">30</div>
   <button id="startBtn">🎤 Начать ответ</button>
-  <audio id="rec" controls style="display:none"></audio>
   <div class="report" id="report"></div>
 </div>
 
@@ -30,23 +36,70 @@ const sid = new URLSearchParams(location.search).get('sid') || 'demo';
 const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const ws = new WebSocket(`${protocol}//${location.host}/ws/${sid}`);
 
-let recorder, chunks = [], secondsLeft = 20, timerId;
+let recorder, chunks = [], secondsLeft = 30, timerId;
+let audioContext, analyser, silenceTimer, silenceCheckId;
+const MAX_SILENCE = 5; // Секунд тишины для остановки
 
 const startBtn = document.getElementById('startBtn');
 const timerEl = document.getElementById('timer');
 const reportEl = document.getElementById('report');
+const stimulusEl = document.getElementById('stimulus');
+const titleEl = document.getElementById('title');
+
+let currentEx = 1;
+
+async function setEx(num) {
+    currentEx = num;
+    titleEl.textContent = `Упражнение ${num}`;
+    secondsLeft = (num === 2) ? 40 : 20; // Для 2-го упражнения 40 секунд
+    timerEl.textContent = secondsLeft;
+    
+    const res = await fetch(`/api/stimulus/${num}`);
+    const data = await res.json();
+    stimulusEl.textContent = data.text;
+}
+
+// Инициализация при загрузке
+setEx(1);
 
 startBtn.onclick = async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    
+    // Настройка аудиоанализатора для проверки тишины
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioContext.createAnalyser();
+    const source = audioContext.createMediaStreamSource(stream);
+    source.connect(analyser);
+    analyser.fftSize = 512;
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    let silenceStart = Date.now();
+
+    // Функция проверки тишины каждые 100 мс
+    silenceCheckId = setInterval(() => {
+        analyser.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+        let avg = sum / dataArray.length;
+
+        if (avg < 10) { // Порог тишины
+            if (Date.now() - silenceStart > MAX_SILENCE * 1000) {
+                stopRecording(); // Останавливаем, если молчим 5 сек
+            }
+        } else {
+            silenceStart = Date.now(); // Сбрасываем таймер тишины, если есть звук
+        }
+    }, 100);
+
+    // Настройка записи
     recorder = new MediaRecorder(stream);
     chunks = [];
     recorder.ondataavailable = e => chunks.push(e.data);
-    
     recorder.onstop = async () => {
       const blob = new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'});
       const b64 = await blobToBase64(blob);
-      ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:20}));
+      ws.send(JSON.stringify({type:'answer', audio_b64:b64, duration:secondsLeft}));
     };
     
     recorder.start();
@@ -55,17 +108,27 @@ startBtn.onclick = async () => {
     timerId = setInterval(() => {
       secondsLeft--;
       timerEl.textContent = secondsLeft;
-      if (secondsLeft <= 0) { 
-        clearInterval(timerId); 
-        recorder.stop(); 
+      if (secondsLeft<= 0) { 
+        stopRecording(); 
       }
     }, 1000);
 
   } catch (err) {
     alert("Ошибка микрофона: " + err.name);
-    console.error(err);
   }
 };
+
+function stopRecording() {
+    clearInterval(timerId);
+    clearInterval(silenceCheckId);
+    if (recorder && recorder.state === "recording") {
+        recorder.stop();
+    }
+    if (audioContext) {
+        audioContext.close();
+    }
+    startBtn.disabled = false;
+}
 
 ws.onmessage = (e) => {
   const msg = JSON.parse(e.data);
@@ -73,12 +136,15 @@ ws.onmessage = (e) => {
     const m = msg.metrics;
     reportEl.style.display = 'block';
     reportEl.innerHTML = `
-      <b>Отчёт:</b>
+      <b>Отчёт:</b><br>
       Паузы: ${m.total_pause || 0} сек
       Темп: ${m.tempo} слов/мин
       Переключений: ${m.switches}
       ${m.error ? '<span style="color:#f87171">'+m.error+'</span>' : ''}
     `;
+    // Сброс таймера на следующий раз
+    secondsLeft = (currentEx === 2) ? 40 : 20;
+    timerEl.textContent = secondsLeft;
   }
 };
 
