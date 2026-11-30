@@ -4,16 +4,79 @@
 <meta charset="utf-8">
 <title>Упражнение</title>
 <style>
-  body{font-family:system-ui;background:#111;color:#eee;display:flex;flex-direction:column;
-       align-items:center;justify-content:center;min-height:100vh;margin:0}
-  .card{background:#1e1e2e;padding:32px;border-radius:20px;max-width:520px;width:90%}
-  .nav{margin-top: 15px; display: flex; gap: 10px;}
-  .nav button {padding: 8px 12px; font-size: 14px; background: #333; color: #fff;}
-  button{background:#7c3aed;color:#fff;border:0;padding:14px 24px;border-radius:12px;
-         font-size:18px;cursor:pointer;margin-top:16px}
-  button:disabled{opacity:.4;cursor:not-allowed}
-  .timer{font-size:48px;font-weight:700;text-align:center;margin:16px 0}
-  .report{background:#0f172a;border-radius:12px;padding:16px;margin-top:16px;display:none}
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #1e1e2e 0%, #111 100%);
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh; /* 100dvh - это правильная высота для мобильных браузеров */
+    width: 100vw;
+    padding: 20px;
+  }
+  .card {
+    background: #1e1e2e;
+    padding: 30px;
+    border-radius: 20px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .nav {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .nav button {
+    padding: 8px 12px;
+    font-size: 14px;
+    background: #333;
+    color: #fff;
+    border-radius: 8px;
+  }
+  button {
+    background: #7c3aed;
+    color: #fff;
+    border: 0;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+    margin-top: 16px;
+    width: 100%;
+    transition: opacity 0.2s;
+  }
+  button:active {
+    opacity: 0.8;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .timer {
+    font-size: 48px;
+    font-weight: 700;
+    text-align: center;
+    margin: 16px 0;
+  }
+  .report {
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+    display: none;
+    font-size: 15px;
+    line-height: 1.5;
+  }
 </style>
 </head>
 <body>
