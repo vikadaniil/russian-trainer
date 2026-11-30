@@ -9,26 +9,32 @@
     margin: 0;
     padding: 0;
   }
-  body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background: linear-gradient(135deg, #1e1e2e 0%, #111 100%);
-    color: #eee;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100dvh; /* 100dvh - это правильная высота для мобильных браузеров */
-    width: 100vw;
-    padding: 20px;
-  }
-  .card {
-    background: #1e1e2e;
-    padding: 30px;
-    border-radius: 20px;
-    max-width: 520px;
-    width: 100%;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-  }
+ body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: linear-gradient(135deg, #1e1e2e 0%, #111 100%);
+  color: #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh; /* Используем 100vh для полной высоты */
+  width: 100vw;
+  margin: 0;
+  padding: 0; /* Убираем отступы, чтобы карточка прилегала к краям */
+}
+
+.card {
+  background: #1e1e2e;
+  padding: 30px;
+  border-radius: 0; /* Убираем скругления, чтобы карточка была во весь экран */
+  width: 100%;
+  height: 100%; /* Растягиваем на всю высоту */
+  max-width: 100%; /* Убираем ограничение по ширине */
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Центрируем контент по вертикали */
+  box-shadow: none; /* Убираем тень */
+}
   .nav {
     margin-top: 15px;
     display: flex;
